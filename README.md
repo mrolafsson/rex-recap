@@ -72,8 +72,10 @@ then apply it:
 rex config check && rex config reload
 ```
 
-Pick any key that's free (`rex keymap` shows what's taken), or leave `key`
-out and use the command palette.
+Pick any key that's free (`rex keymap` shows what's taken), give a list
+(`key = { "alt+r", "cmd+shift+r" }`), or leave `key` out and use the command
+palette. On an iPad, Option+letter types a character (Option+R is ®), so
+give it a key with Cmd or Ctrl.
 
 **Updating**, from inside the clone:
 

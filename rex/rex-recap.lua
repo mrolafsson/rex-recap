@@ -12,9 +12,15 @@
 -- setup options:
 --   bin     the rex-recap binary (default "rex-recap", found on your login
 --           shell's PATH)
---   key     a key for Recap: Toggle (default none: use the command palette)
+--   key     a key for Recap: Toggle, or a list of them (default none: use
+--           the command palette)
 --   go_key    a key for Recap: Go to Agent… (default none)
 --   reply_key a key for Recap: Reply to Agent… (default none)
+--
+-- key is bound to a function the server runs, not to the action: Rex for
+-- iOS passes keys on to the server but doesn't run actions bound to them.
+-- go_key and reply_key ask in the palette, which a function bound to a key
+-- can't, so they're bound to their actions, and don't work on iOS.
 --   bounds  { x, y, w, h } of the floating pane, as fractions of the window
 --           (default { 0.1, 0.08, 0.8, 0.8 })
 
@@ -262,8 +268,10 @@ function M.setup(opts)
     "Pick an agent that's waiting on you and send it a reply, without leaving where you are.",
     function(ctx) return M.reply(ctx) end)
 
-  if M.options.key then
-    rex.bind(M.options.key, "recap_toggle")
+  local keys = M.options.key
+  if type(keys) == "string" then keys = { keys } end
+  for _, k in ipairs(keys or {}) do
+    rex.bind(k, function(ctx) return M.toggle(ctx) end)
   end
   if M.options.go_key then
     rex.bind(M.options.go_key, "recap_go")

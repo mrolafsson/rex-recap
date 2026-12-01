@@ -15,6 +15,10 @@
   Whether each host runs rex-recap is remembered for an hour, and a host
   that can't be reached is left out for a minute.
 - The binary's new `items`, `go` and `reply` commands do the work.
+- **Recap's key works on an iPad.** Rex for iOS passes keys on to the
+  server but doesn't run actions bound to them, so `key` is now bound to a
+  function the server runs. `key` can be a list of keys.
+- rex-recap finds the `rex` CLI when Rex for Mac runs it from an action.
 
 ## 0.12.11 - 2026-11-04
 
