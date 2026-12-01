@@ -1859,7 +1859,10 @@ func changesText(c gitChanges) string {
 // inStateSince is when the agent entered its status, as far as its
 // conversation shows: when it started waiting on you (its pending request),
 // when you last prompted it (working), or its last message (done, idle).
-func (m model) inStateSince(e *entry) time.Time {
+func (m model) inStateSince(e *entry) time.Time { return stateSince(e) }
+
+// stateSince is inStateSince, for callers without a model.
+func stateSince(e *entry) time.Time {
 	if e == nil || e.session == nil {
 		return time.Time{}
 	}

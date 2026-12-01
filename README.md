@@ -99,6 +99,29 @@ close it.
 **Recap: Demo** shows the list on made-up agents: try it, or take
 screenshots without showing real work.
 
+For the two things you do most, there's no need to open the list. Rex's own
+command palette asks instead:
+
+- **Recap: Go to Agent…** lists every agent, the ones waiting on you first,
+  each with its recap or the question it's asking. Pick one to go to it.
+- **Recap: Reply to Agent…** lists the agents needing you or done. Pick one,
+  type your reply, and it's sent without leaving where you are.
+
+Give them keys with `setup{ go_key = "…", reply_key = "…" }`. They need a Rex
+with `rex.ui` (palette questions).
+
+**They list your agents on every host,** not just this server's: each one in
+`rex hosts` is asked for its agents, and they're listed together, with the
+host's name on its rows. Going to an agent on this server is done by the app
+you're in, at once. One on another host is gone to through that host, since
+an app only shows another server's session when that server asks, so that
+needs Remote Control on in the app. Recaps are written where an agent runs, so a host's rows have recaps
+when rex-recap is installed there (binary and Lua module, as above); without
+it, they show its status and title only. A host that can't be reached is
+left out, and isn't asked again for a minute, so a laptop that's asleep
+doesn't slow the list. Whether each host runs rex-recap is remembered for an
+hour (`hosts.json` in the state folder); what its agents are doing isn't.
+
 From a shell: `rex do recap_toggle`, or `rex-recap action open` (opens it in
 the session you're in).
 
@@ -208,8 +231,9 @@ bring over.
 - **No links to other plugins.** herdr-recap's GitHub, Linear and Snooze
   links come from herdr plugins that Rex doesn't have, so the PR and issue
   on a row, and snoozing, aren't there.
-- **Agents in other Rex hosts** aren't listed yet: only the server
-  rex-recap runs against.
+- **Agents in other Rex hosts** are listed by Go to Agent and Reply to
+  Agent, but not yet in the popup: it shows the server rex-recap runs
+  against.
 - **The list is a terminal program in a floating pane**, not part of Rex's
   own interface. Rex has no way for a plugin to add its own.
 - **An agent sitting on a startup prompt** (Claude's folder-trust question)

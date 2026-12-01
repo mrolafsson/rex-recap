@@ -45,6 +45,13 @@ Under Rex (the default here; RECAP_HOST=herdr for herdr):
   watch            follow Rex's events and schedule recaps, as herdr's hooks
                    do; the popup starts one when none is running
   action open      open the popup in a floating pane, or close it
+  items [--waiting]
+                   for the command palette: every agent as a rex.ui.pick item,
+                   as JSON, yours first; --waiting: only those needing you or done
+  go ID [SESSION WINDOW]
+                   show the agent, as enter does in the popup; with where it
+                   is, in one call to its host
+  reply PANE TEXT  send TEXT to the agent, as tab does in the popup
 `
 
 func main() {
@@ -102,6 +109,12 @@ func run(ctx context.Context, args []string) error {
 		return runRecapCommand(ctx, cfg, args[1:])
 	case "list":
 		return debugList(cfg)
+	case "items":
+		return runItems(ctx, cfg, args[1:])
+	case "go":
+		return runGo(args[1:])
+	case "reply":
+		return runReply(args[1:])
 	case "sessions":
 		return runSessions(ctx, cfg, args[1:])
 	case "title":

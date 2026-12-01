@@ -53,9 +53,23 @@ func isExecutable(p string) bool {
 // rexRun runs the rex CLI with stdin and returns what it prints. A variable
 // so tests can stand Rex in.
 var rexRun = func(stdin string, args ...string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	return rexRunOn(rexServer, 15*time.Second, stdin, args...)
+}
+
+// rexServer is the host, by its label in rex hosts, that the rex CLI is sent
+// to: "" for the server rex-recap runs on. go and reply set it for an agent
+// on another host.
+var rexServer string
+
+// rexRunOn is rexRun against host ("" for this server), within timeout.
+func rexRunOn(host string, timeout time.Duration, stdin string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, rexBin(), args...)
+	argv := args
+	if host != "" {
+		argv = append([]string{"-S", host, "--timeout", timeout.String()}, args...)
+	}
+	cmd := exec.CommandContext(ctx, rexBin(), argv...)
 	cmd.Stdin = strings.NewReader(stdin)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -473,6 +487,9 @@ func runRexFocus(args []string) error {
 // rexRunWait is rexRun without its time limit: rex wait lasts as long as the
 // popup does.
 var rexRunWait = func(args ...string) ([]byte, error) {
+	if rexServer != "" {
+		args = append([]string{"-S", rexServer}, args...)
+	}
 	return exec.Command(rexBin(), args...).Output()
 }
 

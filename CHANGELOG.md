@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- **Go to an agent, or reply to one, from Rex's command palette.** Recap:
+  Go to Agent… and Recap: Reply to Agent… ask in the palette itself
+  (`rex.ui.pick`, `rex.ui.input`), yours first, with each agent's recap or
+  question, so the popup needn't open. For an agent on this server, the app
+  you're in goes to it at once, with no Remote Control needed. Keys with
+  `go_key` and `reply_key`. Needs a Rex server with `rex.ui`.
+- **Across hosts.** Both list the agents of every host in `rex hosts`, with
+  recaps from those that run rex-recap too (its `recap_items` action), and
+  go or reply through the agent's own host, since an app only shows another
+  server's session when that server asks (so that needs Remote Control).
+  Whether each host runs rex-recap is remembered for an hour, and a host
+  that can't be reached is left out for a minute.
+- The binary's new `items`, `go` and `reply` commands do the work.
+
 ## 0.12.11 - 2026-11-04
 
 - **omp agents are recapped,** by
