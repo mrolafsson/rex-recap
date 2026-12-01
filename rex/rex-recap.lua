@@ -271,7 +271,8 @@ function M.setup(opts)
   local keys = M.options.key
   if type(keys) == "string" then keys = { keys } end
   for _, k in ipairs(keys or {}) do
-    rex.bind(k, function(ctx) return M.toggle(ctx) end)
+    -- true: the key is taken, so it doesn't also reach the terminal.
+    rex.bind(k, function(ctx) M.toggle(ctx); return true end)
   end
   if M.options.go_key then
     rex.bind(M.options.go_key, "recap_go")
