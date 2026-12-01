@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 )
@@ -35,14 +36,46 @@ const rexTerminal = "com.superlogical.terminal"
 const rexPopupLabel = "rex-recap"
 
 // rexBin is the rex CLI: the one in REX_BIN_DIR when Rex says where, else
-// rex on PATH.
+// rex on PATH, else the one beside the Rex server that started us. On a Mac
+// the CLI is inside Rex's app, on no PATH, and a command an action runs
+// isn't told REX_BIN_DIR: but the server is its parent, and the CLI sits
+// beside it.
 func rexBin() string {
 	if d := os.Getenv("REX_BIN_DIR"); d != "" {
 		if p := filepath.Join(d, "rex"); isExecutable(p) {
 			return p
 		}
 	}
+	if p, err := exec.LookPath("rex"); err == nil {
+		return p
+	}
+	rexBesideOnce.Do(func() { rexBeside = findRexBeside() })
+	if rexBeside != "" {
+		return rexBeside
+	}
 	return "rex"
+}
+
+var (
+	rexBesideOnce sync.Once
+	rexBeside     string
+)
+
+// rexAppCLI is where Rex for Mac keeps the CLI, under the home folder.
+const rexAppCLI = "Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+
+func findRexBeside() string {
+	if exe, err := processExe(os.Getppid()); err == nil && exe != "" {
+		if p := filepath.Join(filepath.Dir(exe), "rex"); isExecutable(p) {
+			return p
+		}
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		if p := filepath.Join(home, rexAppCLI); isExecutable(p) {
+			return p
+		}
+	}
+	return ""
 }
 
 func isExecutable(p string) bool {
