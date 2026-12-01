@@ -403,7 +403,7 @@ for _, s in ipairs((rex.call("session.list", {}) or {}).sessions or {}) do
         if b.block_id == want then
           local ok, err = rex.call("session.focus_block", { session_id = s.session_id, block_id = want })
           if ok == nil then error(err) end
-          return { session_id = s.session_id }
+          return { session_id = s.session_id, window_id = w.window_id }
         end
       end
     end
@@ -422,8 +422,36 @@ func rexFocus(blockID string) error {
 	return rexFocusNow(blockID)
 }
 
+// rexClientEnv names the app that opened the popup (the Lua module sets
+// it): the one to show the agent's tab.
+const rexClientEnv = "RECAP_CLIENT"
+
 func rexFocusNow(blockID string) error {
-	return rexScript(rexFocusLua, map[string]string{"block_id": blockID}, nil)
+	var where struct {
+		SessionID string `json:"session_id"`
+		WindowID  string `json:"window_id"`
+	}
+	if err := rexScript(rexFocusLua, map[string]string{"block_id": blockID}, &where); err != nil {
+		return err
+	}
+	return rexShow(os.Getenv(rexClientEnv), where.SessionID, where.WindowID)
+}
+
+// rexShow has the app show a session's tab. The server's focus isn't
+// enough: each app keeps its own, so without this it stays on the tab it
+// had. The app takes actions only with Remote Control on.
+func rexShow(client, session, window string) error {
+	if client == "" || session == "" {
+		return nil
+	}
+	args := []string{"-C", client, "do", "session.select", "session_id=" + session}
+	if window != "" {
+		args = append(args, "window_id="+window)
+	}
+	if _, err := rexRun("", args...); err != nil {
+		return fmt.Errorf("the app didn't go to the agent: %w", err)
+	}
+	return nil
 }
 
 // runRexFocus is `rex-focus --after BLOCK TARGET`: wait for BLOCK to close,

@@ -37,47 +37,84 @@ local function check(result, err)
   return result
 end
 
--- The popup's block in the session, if it's open.
-local function locate(ctx)
-  local list = check(rex.session.list_blocks{ session_id = ctx.session_id })
-  for _, b in ipairs(list.blocks or {}) do
-    if b.label == LABEL then return b end
+-- Where things are: the window holding the focused block, and every popup
+-- in the session with its window.
+--
+-- Each app keeps its own idea of which tab is showing, so the session's
+-- active window isn't always the one in front of you. The window that
+-- holds the block the key was pressed in is.
+local function survey(ctx)
+  local view = check(rex.session.view{ session_id = ctx.session_id })
+  local here, popups = nil, {}
+  for _, w in ipairs(view.windows or {}) do
+    for _, layer in ipairs(w.layers or {}) do
+      for _, b in ipairs(layer.blocks or {}) do
+        if b.block_id == ctx.block_id then here = w.window_id end
+        if b.label == LABEL then
+          popups[#popups + 1] = { block_id = b.block_id, window_id = w.window_id }
+        end
+      end
+    end
   end
+  return here, popups
+end
+
+local function close_block(ctx, block_id)
+  check(rex.call("block.close", { session_id = ctx.session_id, block_id = block_id }))
 end
 
 -- The popup is a terminal running the binary. RECAP_HOST says it's under
--- Rex, whatever else its environment carries.
-local function command(args)
-  local cmd = { "env", "RECAP_HOST=rex", M.options.bin, "picker" }
+-- Rex, whatever else its environment carries. RECAP_CLIENT is the app it was
+-- opened from: going to an agent asks that app to show the agent's tab,
+-- since each app keeps its own.
+local function command(ctx, args)
+  local cmd = { "env", "RECAP_HOST=rex" }
+  if ctx.client_id and (ctx.origin == "key" or ctx.origin == "palette") then
+    cmd[#cmd + 1] = "RECAP_CLIENT=" .. ctx.client_id
+  end
+  cmd[#cmd + 1] = M.options.bin
+  cmd[#cmd + 1] = "picker"
   if args and args.demo then cmd[#cmd + 1] = "--demo" end
   return cmd
 end
 
-function M.open(ctx, args)
+-- window_id nil means the session's active window.
+function M.open(ctx, args, window_id)
   local result = check(rex.session.new_layer{
     session_id = ctx.session_id,
+    window_id = window_id,
     bounds = M.options.bounds,
     focus = true,
     layout = rex.layout.block{
       flavor = SHELL,
       label = LABEL,
-      options = { command = command(args), cwd = os.getenv("HOME") },
+      options = { command = command(ctx, args), cwd = os.getenv("HOME") },
     },
   })
   return { block_id = result.block_ids and result.block_ids[1] }
 end
 
 function M.close(ctx)
-  local popup = locate(ctx)
-  if not popup then return { closed = false } end
-  check(rex.call("block.close", { session_id = ctx.session_id, block_id = popup.block_id }))
-  return { closed = true, block_id = popup.block_id }
+  local _, popups = survey(ctx)
+  for _, p in ipairs(popups) do close_block(ctx, p.block_id) end
+  return { closed = #popups > 0 }
 end
 
--- Open the popup, or close it when it's open.
+-- Close the popup when it's open in this window, else open it here. A popup
+-- left open in another tab is closed rather than toggled, so the key always
+-- does something you can see.
 function M.toggle(ctx, args)
-  if locate(ctx) then return M.close(ctx) end
-  return M.open(ctx, args)
+  if not ctx.session_id then fail("no session to open it in: run it from one") end
+  local here, popups = survey(ctx)
+  -- Without a focused block there's no telling which tab is in front: any
+  -- popup counts as shown.
+  local shown = here == nil and #popups > 0
+  for _, p in ipairs(popups) do
+    if p.window_id == here then shown = true end
+    close_block(ctx, p.block_id)
+  end
+  if shown then return { closed = true } end
+  return M.open(ctx, args, here)
 end
 
 function M.setup(opts)

@@ -148,7 +148,7 @@ func TestRexFocusedDoneIsSeen(t *testing.T) {
 	at := time.Date(2026, 11, 9, 21, 0, 0, 0, time.UTC)
 	snap := rexSnapshot{Blocks: lenientList[rexBlock]{{
 		BlockID: "block:a", Focused: true,
-		Status:  rexStatus{Records: lenientList[rexRecord]{{State: "done", App: "claude-code", UpdatedAt: at}}},
+		Status: rexStatus{Records: lenientList[rexRecord]{{State: "done", App: "claude-code", UpdatedAt: at}}},
 	}}}
 	now := at.Add(time.Second)
 	if a := rexAgents(snap, now); len(a) != 1 || a[0].Status != "idle" {
@@ -281,6 +281,32 @@ func TestRexFocusNow(t *testing.T) {
 	}
 	if args := (*calls)[0]; args[0] != "do" || args[2] != `data={"block_id":"block:a"}` {
 		t.Errorf("rex %v", args)
+	}
+}
+
+// Going to an agent has the app that opened the popup show its tab: the
+// app keeps its own focus, so the server's alone leaves it where it was.
+func TestRexFocusShowsInApp(t *testing.T) {
+	useRex(t)
+	t.Setenv("REX_BLOCK", "")
+	for _, client := range []string{"client:app", ""} {
+		t.Setenv(rexClientEnv, client)
+		calls := fakeRex(t, func(stdin string, args []string) (string, error) {
+			return `{"session_id":"session:s","window_id":"window:w"}`, nil
+		})
+		if err := focusAgent("block:a"); err != nil {
+			t.Fatal(err)
+		}
+		if client == "" {
+			if len(*calls) != 1 {
+				t.Errorf("no app to ask, yet: %v", *calls)
+			}
+			continue
+		}
+		want := "-C client:app do session.select session_id=session:s window_id=window:w"
+		if len(*calls) != 2 || strings.Join((*calls)[1], " ") != want {
+			t.Errorf("calls %v, want the app asked: %s", *calls, want)
+		}
 	}
 }
 
